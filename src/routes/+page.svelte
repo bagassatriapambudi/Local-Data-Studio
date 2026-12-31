@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, onDestroy } from 'svelte';
+	import { onMount, onDestroy, untrack } from 'svelte';
 	import type {
 		CaseMode,
 		CellValue,
@@ -416,8 +416,7 @@
 		}
 	}
 
-	function syncToolColumns() {
-		const cols = activeTableSchema?.columns ?? [];
+	function syncToolColumns(cols: TableSchema['columns']) {
 		if (cols.length === 0) {
 			fillColumn = '';
 			frColumn = '';
@@ -425,7 +424,9 @@
 			splitColumn = '';
 			manageColumn = '';
 			renameColDraft = '';
-			dedupeSelectedCols = {};
+			if (Object.keys(dedupeSelectedCols).length > 0) {
+				dedupeSelectedCols = {};
+			}
 			confirmDropColumn = false;
 			return;
 		}
@@ -442,8 +443,7 @@
 		if (!colNames.includes(manageColumn)) {
 			manageColumn = cols[0].name;
 			renameColDraft = cols[0].name;
-			const normalizedType = normalizeTargetType(cols[0].type);
-			castTargetType = normalizedType;
+			castTargetType = normalizeTargetType(cols[0].type);
 			confirmDropColumn = false;
 		} else {
 			const currentCol = cols.find((c) => c.name === manageColumn);
@@ -457,7 +457,9 @@
 		for (const c of colNames) {
 			if (dedupeSelectedCols[c]) nextDedupe[c] = true;
 		}
-		dedupeSelectedCols = nextDedupe;
+		if (Object.keys(dedupeSelectedCols).length !== Object.keys(nextDedupe).length) {
+			dedupeSelectedCols = nextDedupe;
+		}
 	}
 
 	function normalizeTargetType(rawType: string): TargetColumnType {
@@ -470,11 +472,13 @@
 	}
 
 	$effect(() => {
-		const currentCols = activeTableSchema?.columns.length ?? 0;
-		const currentTable = selectedTable ?? '';
-		if (currentCols >= 0 && currentTable.length >= 0) {
-			syncToolColumns();
-		}
+		const cols = activeTableSchema?.columns ?? [];
+		const hasTable = Boolean(activeTableSchema?.name);
+		untrack(() => {
+			if (hasTable || cols.length === 0) {
+				syncToolColumns(cols);
+			}
+		});
 	});
 
 	function sendToWorker(payload: WorkerRequest, meta: PendingMeta) {

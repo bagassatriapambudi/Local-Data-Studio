@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import Chart from 'chart.js/auto';
 	import type {
 		ArcElement,
@@ -384,30 +384,36 @@
 	});
 
 	// Automatically pick sensible default axes when the dataset changes
-	$effect(() => {
-		if (columns.length === 0) {
-			xCol = '';
-			yCol = '';
-			return;
-		}
+	 $effect(() => {
+		const cols = columns;
+		const numCols = numericColumns;
 
-		if (!columns.includes(xCol)) {
-			const firstCategory = columns.find((c) => !numericColumns.includes(c));
-			xCol = firstCategory ?? columns[0];
-			dateGrouping = 'none';
-		}
-
-		if (!columns.includes(yCol)) {
-			const candidateY = numericColumns.find((c) => c !== xCol) ?? numericColumns[0];
-			if (candidateY) {
-				yCol = candidateY;
-				if (aggregation === 'count' && columns.length > 1) aggregation = 'sum';
-			} else {
-				yCol = columns[0];
-				aggregation = 'count';
+		untrack(() => {
+			if (cols.length === 0) {
+				xCol = '';
+				yCol = '';
+				return;
 			}
-		}
+
+			if (!cols.includes(xCol)) {
+				const firstCategory = cols.find((c) => !numCols.includes(c));
+				xCol = firstCategory ?? cols[0];
+				dateGrouping = 'none';
+			}
+
+			if (!cols.includes(yCol)) {
+				const candidateY = numCols.find((c) => c !== xCol) ?? numCols[0];
+				if (candidateY) {
+					yCol = candidateY;
+					if (aggregation === 'count' && cols.length > 1) aggregation = 'sum';
+				} else {
+					yCol = cols[0];
+					aggregation = 'count';
+				}
+			}
+		});
 	});
+
 
 	// Respond to external column chart requests (e.g., from DataProfiler)
 	let lastPresetNonce = -1;
