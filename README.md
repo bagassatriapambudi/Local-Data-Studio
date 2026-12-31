@@ -88,7 +88,7 @@ local-data-studio/
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com/bgst-p/Local-Data-Studio.git
+   git clone https://github.com/bagassatriapambudi/Local-Data-Studio.git
    cd local-data-studio
    ```
 
