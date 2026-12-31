@@ -1,45 +1,52 @@
 # Local Data Studio
 
-A fast, privacy-first **CSV, Excel, and SQLite workbench** built to run **100% in your browser** using **WebAssembly (`sql.js`)** and **Web Workers**. Import spreadsheets or database files, clean messy rows, run SQL `JOIN` queries, build charts, and export results—without ever uploading your data to a server.
+A fast, privacy-first **CSV, Excel, JSON, and SQLite workbench** built to run **100% in your browser** using **WebAssembly (`sql.js`)** and **Web Workers**. Import spreadsheets, JSON feeds, or pasted clipboard data, profile column quality, edit cells inline with Undo/Redo, clean messy rows, run SQL `JOIN` queries, build interactive charts, and export results—without ever uploading your data to a server.
 
-**Live Demo:** [localdatastudio.netlify.app](https://localdatastudio.netlify.app/) 
+**Live Demo:** [localdatastudio.netlify.app](https://localdatastudio.netlify.app/)
 
 ## Features
 
-- **100% Client-Side & Private:** All file parsing, SQLite execution, cleaning, charting, and exports run locally inside browser memory. `sql-wasm.wasm` is bundled in `static/` so there are zero server uploads and no external CDN dependencies.
-- **Multi-Format Import:** Drag and drop multiple files at once across:
+- **100% Client-Side & Private:** All file parsing, SQLite execution, profiling, cleaning, charting, and exports run locally inside browser memory. `sql-wasm.wasm` is bundled in `static/` with zero server uploads and no external CDN dependencies. SQL query history and saved bookmarks are stored locally in `localStorage` (only SQL text, never your dataset rows).
+- **Multi-Format Import & Clipboard Paste:**
   - **CSV / TSV / TXT** — Automatic delimiter detection (comma `,`, semicolon `;`, tab) powered by [`PapaParse`](https://www.npmjs.com/package/papaparse).
   - **Excel (`.xlsx`, `.xls`)** — Multi-sheet workbook support powered by [`SheetJS`](https://www.npmjs.com/package/xlsx) (each sheet becomes a queryable SQLite table).
-  - **SQLite (`.sqlite`, `.db`, `.sqlite3`)** — Open existing relational databases directly via [`sql.js`](https://www.npmjs.com/package/sql.js).
-- **Leading-Zero & Long-ID Safe:** Automatically preserves values such as phone numbers (`0812...`), SKUs (`00101`), and long numeric IDs (>15 safe-integer digits) as `TEXT` instead of stripping leading zeros or converting them into scientific notation like Excel.
-- **Non-Blocking Web Worker Engine:** Heavy CSV/Excel parsing, transactional bulk SQLite inserts, data cleaning, SQL queries, and file exports run in a dedicated background **Web Worker** so the UI stays responsive.
-- **One-Click Data Cleaner:**
-  - **Trim Whitespace:** Strip leading and trailing spaces from text cells.
-  - **Remove Empty Rows:** Delete rows where every column is empty or `NULL`.
-  - **Remove Duplicates:** Deduplicate identical rows while preserving the first occurrence.
-  - **Fill Empty Cells:** Replace `NULL`/blank values across all columns or a selected column.
+  - **JSON / NDJSON / JSONL** — Import arrays of objects, matrices, or newline-delimited JSON records.
+  - **SQLite (`.sqlite`, `.db`, `.sqlite3`)** — Open existing relational databases directly via [`sql.js`](https://github.com/sql-js/sql.js).
+  - **Paste Data Modal** — Paste CSV, TSV (straight from Excel or Google Sheets), or JSON directly into a new table.
+  - **Force All as TEXT** — Optional toggle to preserve raw text formatting across every imported column.
+- **Leading-Zero & Long-ID Safe:** Automatically preserves phone numbers (`0812...`), SKUs (`00101`), and long numeric IDs (>15 safe-integer digits) as `TEXT` instead of stripping zeros or converting them into scientific notation.
+- **Snapshot-Based Undo / Redo:** Reverse cleaning actions, inline edits, row deletions, schema edits, and SQL modifications using toolbar buttons or **`Ctrl + Z` / `Ctrl + Shift + Z` / `Ctrl + Y`** (`Cmd` on macOS). Snapshots are capped at 8 steps and automatically skipped above 25 MB to protect browser memory.
+- **Advanced Data Cleaner & Schema Tools:**
+  - **Quick Clean:** Trim whitespace, normalize internal spaces, remove empty rows, deduplicate full rows, and fill empty/NULL cells.
+  - **More Tools:** Find & replace (match case / exact cell), change letter case (UPPER / lower / Title Case), split column by delimiter, deduplicate by selected key columns, rename/drop columns, and convert column types (with optional currency & thousand-separator stripping for both US and Indonesian formats).
+  - **Table Management:** Rename, duplicate, or drop tables directly from the sidebar explorer.
+- **Data Profiler (`DataProfiler`):**
+  - Completeness overview, duplicate-row count, empty-row count, and per-column health bars.
+  - Numeric statistics (**Min**, **Median**, **Avg**, **Max**, **Sum**) and text statistics (min/avg/max length & untrimmed space detection).
+  - Clickable **Top 5 Values** distribution bars and **Filter Missing** shortcuts that jump directly into filtered table rows, plus one-click type conversion and chart launching.
 - **High-Performance Virtual Table (`VirtualTable`):**
-  - Renders only visible rows (fixed-height windowing with overscan) so large datasets scroll smoothly.
-  - Preview limit of `5,000` rows by default for instant rendering, with a **Load all rows** toggle.
-  - **Global search** and **per-column quick filters** (debounced) supporting plain text, `>`, `>=`, `<`, `<=`, `=`, `!=`, `is:null` / `is:empty`, and `!null` / `is:notnull`.
-  - **3-state column sorting** on header click (`Asc → Desc → Default`) with numeric comparison, natural text sorting, and `NULL` values pinned to the bottom.
+  - Fixed-height virtual scrolling with overscan for smooth rendering on large tables (initial preview capped at 5,000 rows with a one-click **Load all rows** option).
+  - **Inline cell editing** (double-click any cell in table preview mode with `Enter` save, `Esc` cancel, and `NULL` button).
+  - **Row Detail Drawer** (click any row number `#` to inspect fields, navigate `Prev`/`Next`, copy JSON/TSV, edit multi-line values, or delete the row).
+  - **Global search**, **per-column quick filters**, **3-state sorting**, **column visibility toggles**, and **View CSV / JSON export** for currently filtered/visible rows & columns.
 - **SQL Playground & Schema Explorer:**
-  - Browse imported tables, row/column counts, column data types, and primary keys (`PK`).
-  - Run full SQLite queries (`SELECT`, `JOIN`, `GROUP BY`, `PRAGMA`, etc.) with **`Ctrl + Enter`** (`Cmd + Enter` on macOS).
-  - Built-in quick snippets (`SELECT *`, `COUNT`, `GROUP BY`, and cross-table `JOIN Tables`) plus execution-time tracking.
-- **Instant Chart Builder (`Chart.js`):**
-  - Visualize active tables or SQL query results directly as **Bar**, **Line / Area**, **Pie**, **Doughnut**, or **Scatter** charts.
-  - Supports aggregations (`SUM`, `COUNT`, `AVERAGE`, `MIN`, `MAX`, `None`), sorting, Top-N limits (`10`, `20`, `50`, `All`), custom chart titles, and **PNG export** with a white background.
-- **Multi-Format Export:** Download the active table or SQL query result as **`.csv`** (with UTF-8 BOM for Excel compatibility), **`.xlsx`**, **`.json`**, or export the entire in-memory database as **`.sqlite`**.
-- **Built-in Sample Dataset:** Click **Try Sample Dataset (Customers & Orders)** to instantly load two related tables (complete with duplicates, trailing spaces, and empty cells) to test cleaning, SQL `JOIN`, and charting.
-- **Unsaved Data Guard:** Prompts a confirmation modal when navigating away (e.g., to `/about`) or triggers the browser unload warning when refreshing/closing the tab while tables are loaded.
+  - Browse tables, row/column counts, column types, and primary keys (`PK`). Click any column name in the sidebar to insert its quoted identifier into the SQL editor.
+  - Separate SQL result grid so running `JOIN` or `GROUP BY` queries preserves your editable table preview.
+  - Built-in **SQL Formatter**, quick snippets, **Query History** (latest 20), and **Saved Queries** with **`Ctrl + Enter`** (`Cmd + Enter`) execution.
+- **Enhanced Chart Builder (`Chart.js`):**
+  - **8 chart types:** Bar, Horizontal Bar, Line / Area, Pie, Doughnut, Polar Area, Radar, and Scatter (with automatic Pearson *r* correlation).
+  - **Auto Date Grouping** (`Raw`, `By Day`, `By Month`, `By Quarter`, `By Year`) and **Group remaining as "Others"** rollup for accurate Top-N percentages.
+  - **5 color palettes** (`Indigo`, `Ocean`, `Sunset`, `Emerald`, and colorblind-accessible `Accessible` / Okabe-Ito), value labels on bars/lines/slices, doughnut center totals, **Start axis at 0**, **Swap X ↔ Y**, **Copy Image** to clipboard, **Download PNG**, and **Export CSV**.
+  - Switch seamlessly between **Active Table** and **Last SQL Result** as the chart data source.
+- **Multi-Format Export:** Download the active table or SQL query result as **`.csv`** (with UTF-8 BOM for Excel), **`.xlsx`**, **`.json`**, **`.sql` dump** (active table or entire database), or export the full database as **`.sqlite`**.
+- **Built-in Sample Dataset & Unsaved Guard:** Includes **Customers & Orders** sample data (with duplicates, trailing spaces, and empty cells) for testing profiling, cleaning, `JOIN`s, and charts, plus a navigation modal & browser unload prompt when tables are loaded in memory.
 
 ## Tech Stack
 
 - **Framework:** [SvelteKit](https://svelte.dev/) (Svelte 5 Runes) + TypeScript
 - **Styling:** [Tailwind CSS v4](https://tailwindcss.com/) (`@tailwindcss/vite`)
 - **SQLite Engine (WASM):** [`sql.js`](https://github.com/sql-js/sql.js)
-- **CSV Parser:** [`papaparse`](https://github.com/mholt/PapaParse)
+- **CSV Parser:** [`papaparse`](https://www.npmjs.com/package/papaparse)
 - **Excel Parser/Exporter:** [`xlsx`](https://sheetjs.com/) (SheetJS)
 - **Charts:** [`chart.js`](https://www.chartjs.org/)
 - **Deployment Adapter:** `@sveltejs/adapter-static` (`prerender = true`, `ssr = false`)
@@ -53,19 +60,20 @@ local-data-studio/
 │   ├── lib/
 │   │   ├── assets/
 │   │   ├── components/
-│   │   │   ├── ChartBuilder.svelte   # Interactive Chart.js builder & PNG exporter
-│   │   │   └── VirtualTable.svelte   # Virtual scrolling table with search, filter & sort
+│   │   │   ├── ChartBuilder.svelte   # Interactive Chart.js builder & PNG/CSV/clipboard export
+│   │   │   ├── DataProfiler.svelte   # Column stats, quality bars & top-value distributions
+│   │   │   └── VirtualTable.svelte   # Virtual table with filter, sort, inline edit & row drawer
 │   │   ├── types/
 │   │   │   └── data.ts               # Shared TypeScript types for worker & UI
 │   │   ├── workers/
-│   │   │   └── data.worker.ts        # Web Worker: PapaParse, SheetJS & sql.js (WASM)
+│   │   │   └── data.worker.ts        # Web Worker: PapaParse, SheetJS, profiler, undo & sql.js
 │   │   └── index.ts
 │   ├── routes/
 │   │   ├── about/
 │   │   │   └── +page.svelte          # App overview, open-source credits & developer info
 │   │   ├── +layout.svelte            # Sticky navigation header & global layout
 │   │   ├── +layout.ts                # Static prerender & client-side SPA config
-│   │   ├── +page.svelte              # Main workspace, dropzone, cleaner, SQL & export
+│   │   ├── +page.svelte              # Main workspace, cleaner, tools, profile, SQL & charts
 │   │   └── layout.css                # Tailwind CSS v4 entry point
 │   ├── app.d.ts
 │   └── app.html
@@ -88,7 +96,7 @@ local-data-studio/
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com/bgst-p/Local-Data-Studio.git
+   git clone [https://github.com/bgst-p/Local-Data-Studio.git](https://github.com/bgst-p/Local-Data-Studio.git)
    cd local-data-studio
    ```
 
@@ -133,10 +141,10 @@ Inside the **Column Filters** row of the data table, you can type:
 
 - **[sql.js](https://www.npmjs.com/package/sql.js)** — SQLite compiled to WebAssembly (`MIT`)
 - **[PapaParse](https://www.npmjs.com/package/papaparse)** — Fast in-browser CSV parser & serializer (`MIT`)
-- **[SheetJS (`xlsx`)](https://www.npmjs.com/package/xlsx)** — Excel reader & writer (`Apache-2.0`)
-- **[Chart.js](https://www.npmjs.com/package/chart.js)** — HTML5 Canvas charting library (`MIT`)
+- **[SheetJS (`xlsx`)](https://sheetjs.com/)** — Excel reader & writer (`Apache-2.0`)
+- **[Chart.js](https://www.chartjs.org/)** — HTML5 Canvas charting library (`MIT`)
 - **[SvelteKit](https://svelte.dev/)** & **[Tailwind CSS](https://tailwindcss.com/)** (`MIT`)
 
 ## License
 
-This project is open-source and available under the [MIT License](LICENSE)
+This project is open-source and available under the [MIT License](LICENSE).
