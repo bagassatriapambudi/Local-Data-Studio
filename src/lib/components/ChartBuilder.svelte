@@ -7,23 +7,13 @@
 		columns: string[];
 		rows: CellValue[][];
 		title?: string;
-		totalRowCount?: number | null;
-		isPreviewLimited?: boolean;
-		onLoadFullTable?: () => void;
 	}
 
 	type VisualType = 'bar' | 'line' | 'pie' | 'doughnut' | 'scatter';
 	type AggType = 'count' | 'sum' | 'avg' | 'min' | 'max' | 'none';
 	type SortType = 'default' | 'value_desc' | 'value_asc' | 'label_asc';
 
-	let {
-		columns,
-		rows,
-		title = 'chart',
-		totalRowCount = null,
-		isPreviewLimited = false,
-		onLoadFullTable
-	}: Props = $props();
+	let { columns, rows, title = 'chart' }: Props = $props();
 
 	let chartType = $state<VisualType>('bar');
 	let xCol = $state('');
@@ -55,8 +45,9 @@
 		'#475569'
 	];
 
-	const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+	// Exact formatter for legends, tooltips, and center total
 	const numberFormatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+	// Compact formatter for on-slice labels so large numbers fit inside wedges
 	const compactFormatter = new Intl.NumberFormat(undefined, {
 		notation: 'compact',
 		maximumFractionDigits: 1
@@ -105,7 +96,7 @@
 
 	let numericColumns = $derived.by(() => {
 		const found: string[] = [];
-		const sampleSize = Math.min(rows.length, 5000);
+		const sampleSize = Math.min(rows.length, 200);
 		if (sampleSize === 0) return found;
 
 		columns.forEach((col, colIdx) => {
@@ -240,7 +231,7 @@
 
 		if (sortBy === 'value_desc') items.sort((a, b) => b.value - a.value);
 		else if (sortBy === 'value_asc') items.sort((a, b) => a.value - b.value);
-		else if (sortBy === 'label_asc') items.sort((a, b) => collator.compare(a.label, b.label));
+		else if (sortBy === 'label_asc') items.sort((a, b) => a.label.localeCompare(b.label));
 
 		if (limit !== 'all') {
 			items = items.slice(0, Number(limit));
@@ -301,8 +292,10 @@
 
 				const { ctx } = chart;
 
+				// Draw percentage and/or amount labels directly on wedges
 				if (opts.onSlices && (opts.includePct || opts.includeAmt) && visibleTotalAbs > 0) {
 					const showBoth = opts.includePct && opts.includeAmt;
+					// Skip slices that are too narrow to hold text cleanly
 					const minAngle = showBoth ? 0.34 : 0.24;
 
 					ctx.save();
@@ -322,6 +315,7 @@
 							['x', 'y', 'startAngle', 'endAngle', 'innerRadius', 'outerRadius'],
 							false
 						);
+						// Narrow x and y from (number | null) to number
 						if (x === null || y === null) return;
 
 						const angleSpan = endAngle - startAngle;
@@ -331,6 +325,7 @@
 						if (opts.isDoughnut && thickness < 28) return;
 
 						const midAngle = (startAngle + endAngle) / 2;
+						// Place text centered inside doughnut rings or in the wider outer band of pie slices
 						const radius = innerRadius > 0 ? (innerRadius + outerRadius) / 2 : outerRadius * 0.68;
 						const labelX = x + Math.cos(midAngle) * radius;
 						const labelY = y + Math.sin(midAngle) * radius;
@@ -352,10 +347,12 @@
 					ctx.restore();
 				}
 
+				// Draw total summary in the center hole of doughnut charts
 				if (opts.isDoughnut && opts.centerTotal) {
 					const firstArc = meta.data[0] as ArcElement;
 					const { x, y, innerRadius } = firstArc.getProps(['x', 'y', 'innerRadius'], false);
 					if (x === null || y === null || innerRadius < 38) return;
+
 
 					const maxTextWidth = innerRadius * 1.55;
 					let totalText = formatAmount(visibleTotalSum, false);
@@ -481,6 +478,7 @@
 										? dataset.backgroundColor
 										: [];
 
+									// Sum only visible slices so percentages always total 100%
 									const visibleTotalAbs = rawValues.reduce(
 										(sum, val, i) =>
 											chart.getDataVisibility(i) ? sum + Math.abs(Number(val) || 0) : sum,
@@ -615,27 +613,6 @@
 </script>
 
 <div class="space-y-4">
-	{#if isPreviewLimited && totalRowCount !== null && totalRowCount > rows.length}
-		<div
-			class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800"
-		>
-			<span>
-				Chart is computed from the first
-				<strong>{rows.length.toLocaleString()}</strong> of
-				<strong>{totalRowCount.toLocaleString()}</strong> rows (preview limit).
-			</span>
-			{#if onLoadFullTable}
-				<button
-					type="button"
-					onclick={onLoadFullTable}
-					class="font-semibold underline hover:text-amber-950"
-				>
-					Load all rows
-				</button>
-			{/if}
-		</div>
-	{/if}
-
 	<!-- Controls -->
 	<div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
 		<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
@@ -728,10 +705,10 @@
 					bind:value={limit}
 					class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
 				>
-					<option value="10">{chartType === 'scatter' ? 'First 100 pts' : 'Top 10'}</option>
-					<option value="20">{chartType === 'scatter' ? 'First 200 pts' : 'Top 20'}</option>
-					<option value="50">{chartType === 'scatter' ? 'First 500 pts' : 'Top 50'}</option>
-					<option value="all">{chartType === 'scatter' ? 'All points' : 'All'}</option>
+					<option value="10">Top 10</option>
+					<option value="20">Top 20</option>
+					<option value="50">Top 50</option>
+					<option value="all">All</option>
 				</select>
 			</div>
 		</div>
