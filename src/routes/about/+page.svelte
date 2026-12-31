@@ -23,7 +23,7 @@
 			name: 'sql.js',
 			role: 'WebAssembly SQLite Engine',
 			description:
-				'A WebAssembly port of SQLite that enables opening .sqlite/.db files and running full SQL queries (including JOIN and GROUP BY) entirely inside browser memory.',
+				'A WebAssembly port of SQLite that enables opening .sqlite/.db files and running full SQL queries (including JOIN, GROUP BY, profiling, and SQL dumps) entirely inside browser memory.',
 			license: 'MIT',
 			url: 'https://www.npmjs.com/package/sql.js'
 		},
@@ -31,7 +31,7 @@
 			name: 'PapaParse',
 			role: 'CSV Parser & Serializer',
 			description:
-				'Fast in-browser CSV parser with automatic delimiter detection (comma, semicolon, or tab) used to import and export large CSV/TSV datasets without cloud uploads.',
+				'Fast in-browser CSV parser with automatic delimiter detection (comma, semicolon, or tab) used to import pasted text and large CSV/TSV datasets without cloud uploads.',
 			license: 'MIT',
 			url: 'https://www.npmjs.com/package/papaparse'
 		},
@@ -47,7 +47,7 @@
 			name: 'Chart.js',
 			role: 'Data Visualization',
 			description:
-				'Lightweight HTML5 Canvas charting library powering interactive bar, line, pie, doughnut, and scatter charts with instant PNG export.',
+				'Lightweight HTML5 Canvas charting library powering interactive bar, horizontal bar, line, pie, doughnut, polar area, radar, and scatter charts with PNG and clipboard export.',
 			license: 'MIT',
 			url: 'https://www.npmjs.com/package/chart.js'
 		},
@@ -55,7 +55,7 @@
 			name: 'SvelteKit & Svelte 5',
 			role: 'Application Framework',
 			description:
-				'Provides fine-grained reactivity with runes and minimal runtime overhead so large tables, filters, and charts stay responsive.',
+				'Provides fine-grained reactivity with runes and minimal runtime overhead so large tables, filters, profiling, and charts stay responsive.',
 			license: 'MIT',
 			url: 'https://svelte.dev'
 		},
@@ -74,8 +74,8 @@
 	<header class="mb-8">
 		<h1 class="text-3xl font-bold tracking-tight text-slate-900">About Local Data Studio</h1>
 		<p class="mt-2 text-base text-slate-600">
-			A fast, privacy-first CSV, Excel, and SQLite workbench built to run entirely inside your web
-			browser.
+			A fast, privacy-first CSV, Excel, JSON, and SQLite workbench built to run entirely inside your
+			web browser.
 		</p>
 	</header>
 
@@ -92,32 +92,35 @@
 			<div class="rounded-lg border border-slate-100 bg-slate-50/80 p-4">
 				<h3 class="text-sm font-semibold text-slate-900">100% Private &amp; Offline-Capable</h3>
 				<p class="mt-1 text-xs leading-relaxed text-slate-600">
-					Zero server uploads, zero cloud file-size limits, and full data privacy for sensitive
-					reports, contact lists, or internal database dumps.
+					Zero server uploads and full privacy for sensitive reports, contact lists, or database
+					dumps. SQL query history and saved bookmarks stay locally in browser storage.
 				</p>
 			</div>
 
 			<div class="rounded-lg border border-slate-100 bg-slate-50/80 p-4">
-				<h3 class="text-sm font-semibold text-slate-900">Non-Blocking Web Worker Engine</h3>
+				<h3 class="text-sm font-semibold text-slate-900">Inline Editing, Undo/Redo &amp; Transforms</h3>
 				<p class="mt-1 text-xs leading-relaxed text-slate-600">
-					File parsing, bulk SQLite inserts, data cleaning, and exports run in a separate background
-					thread so the interface stays smooth.
+					Double-click cells to edit, inspect rows in a drawer, reverse changes with snapshot-based
+					Undo/Redo, split columns, find &amp; replace, change case, and convert currency-formatted
+					text to numbers.
 				</p>
 			</div>
 
 			<div class="rounded-lg border border-slate-100 bg-slate-50/80 p-4">
-				<h3 class="text-sm font-semibold text-slate-900">Smart Cleaning &amp; Fast Table View</h3>
+				<h3 class="text-sm font-semibold text-slate-900">Multi-Format Import &amp; Data Profiler</h3>
 				<p class="mt-1 text-xs leading-relaxed text-slate-600">
-					Preserves leading zeros (phone numbers &amp; IDs), offers one-click trim, deduplicate, and
-					empty-cell tools, plus virtual scrolling with quick filter &amp; sort.
+					Import CSV, TSV, Excel, JSON, NDJSON, SQLite, or pasted clipboard data. Profile every
+					column for nulls, duplicates, uniqueness, medians, and top distributions with one-click
+					filtering.
 				</p>
 			</div>
 
 			<div class="rounded-lg border border-slate-100 bg-slate-50/80 p-4">
-				<h3 class="text-sm font-semibold text-slate-900">SQL Playground &amp; Instant Charts</h3>
+				<h3 class="text-sm font-semibold text-slate-900">SQL Playground &amp; Rich Charts</h3>
 				<p class="mt-1 text-xs leading-relaxed text-slate-600">
-					Run SQL queries and cross-file JOINs across CSV, Excel, and SQLite tables, turn results
-					into charts, and export to CSV, XLSX, JSON, SQLite, or PNG.
+					Run cross-table JOINs with a built-in SQL formatter, query history, and saved queries.
+					Visualize tables or SQL outputs with date grouping, "Others" rollups, PNG/clipboard copy,
+					and CSV/XLSX/JSON/SQL/SQLite exports.
 				</p>
 			</div>
 		</div>
